@@ -1,5 +1,6 @@
 <?php
 
+use App\Application\Notifications\Notifier;
 use App\Application\Operations\RunOperation;
 use App\Application\Update;
 use App\Jobs\CapturePreview;
@@ -63,8 +64,12 @@ Artisan::command('update:check', function () {
     $all = Workspace::query()->orderBy('id')->get();
     if ($ws = $all->first(fn (Workspace $w) => Update::locate($w) !== null) ?? $all->first()) {
         Update::check($ws);
+        if ($version = Update::available()) {
+            // Une fois par version : la clé évite un rappel à chaque passage.
+            app(Notifier::class)->bell($ws, null, 'update', "DomainPilot {$version} est disponible", 'Tu utilises la version '.Update::current().'.', "update:{$version}", '/parametres/mise-a-jour');
+        }
     }
-})->purpose('Cherche une nouvelle version de DomainPilot');
+})->purpose('Cherche une nouvelle version de DomainPilot et l’annonce');
 
 Artisan::command('search:refresh', function () {
     ServiceState::query()->where('service', 'search_console')->where('state', 'active')->pluck('domain_id')->each(fn ($id) => FetchSearchStats::dispatch($id, 30));

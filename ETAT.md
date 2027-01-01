@@ -21,6 +21,7 @@ Au 02/01/2027. Application dans `app/`. La maquette d'origine reste hors du dép
 - Audit qualité, sécurité, tests, interface et architecture, puis corrections : [app/docs/AUDIT-2026-12-31.md](app/docs/AUDIT-2026-12-31.md). Livré dans la version 1.7.0.
 - Audit des jetons et des accès avant ouverture du code : [app/docs/AUDIT-2027-01-01.md](app/docs/AUDIT-2027-01-01.md).
 - Version 1.10.0, en ligne depuis le 02/01/2027 : bouton de mise à jour dans le menu avec confirmation, retour en haut de page, alertes placées avant les domaines quand il y en a (écart voulu avec la maquette), corrections des six relectures (qualité, sécurité, interface, tests, connecteurs, documentation).
+- Version 1.11.0 : notification aux propriétaires quand une nouvelle version est disponible.
 
 ## Preuves
 

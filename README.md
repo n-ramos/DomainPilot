@@ -69,11 +69,11 @@ Pour la production : [mise en ligne sur Dokploy](app/docs/DOKPLOY.md) ou [images
 
 ## Qualité
 
-Mesures du 02/01/2027, version 1.10.0. La [CI](.github/workflows/ci.yml) rejoue tous ces contrôles à chaque PR et à chaque changement de `main` ; elle échoue si la couverture PHP passe sous 98 %. Le badge de couverture est mis à jour à la main.
+Mesures du 02/01/2027, version 1.11.0. La [CI](.github/workflows/ci.yml) rejoue tous ces contrôles à chaque PR et à chaque changement de `main` ; elle échoue si la couverture PHP passe sous 98 %. Le badge de couverture est mis à jour à la main.
 
 | Contrôle                         | Résultat                                       |
 | -------------------------------- | ---------------------------------------------- |
-| Tests PHP (Pest)                 | 789 réussis, 4 490 assertions                  |
+| Tests PHP (Pest)                 | 790 réussis, 4 497 assertions                  |
 | Couverture PHP                   | 99,6 % des instructions (4 885 sur 4 906)      |
 | Parcours navigateur (Playwright) | 46 réussis, dont accessibilité WCAG 2.2 A et AA |
 | Service de capture               | 4 réussis                                      |

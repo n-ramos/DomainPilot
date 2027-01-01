@@ -9,6 +9,7 @@ export type NotificationRow = {
         | 'failed'
         | 'done'
         | 'sync'
+        | 'update'
         | 'test';
     title: string;
     body: string;
