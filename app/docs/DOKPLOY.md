@@ -66,7 +66,7 @@ Augmente la version affichée dans la barre latérale à chaque mise en ligne : 
 
 ### Depuis DomainPilot
 
-**Paramètres › Mise à jour** annonce la nouvelle version et l'installe : Dokploy sauvegarde la base, puis déploie la branche suivie. Si la sauvegarde échoue, rien n'est installé. La version est aussi cherchée deux fois par jour. Un bouton **Mettre à jour** apparaît alors dans la barre latérale et demande confirmation avant d'installer.
+**Paramètres › Mise à jour** annonce la nouvelle version et l'installe : Dokploy sauvegarde la base, puis déploie la branche suivie. Si la sauvegarde échoue, rien n'est installé. La version est aussi cherchée deux fois par jour. Un bouton **Mettre à jour** apparaît alors dans la barre latérale et demande confirmation avant d'installer. Les propriétaires reçoivent aussi une notification par version, réglable dans **Paramètres › Profil**.
 
 À prévoir une fois :
 

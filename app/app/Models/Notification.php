@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 class Notification extends Model
 {
     /** Types réglables par personne. Un test part toujours. */
-    public const KINDS = ['alert', 'resolved', 'warning', 'visual', 'action', 'failed', 'done', 'sync'];
+    public const KINDS = ['alert', 'resolved', 'warning', 'visual', 'action', 'failed', 'done', 'sync', 'update'];
 
     protected $guarded = ['id'];
 

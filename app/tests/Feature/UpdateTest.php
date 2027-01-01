@@ -4,6 +4,7 @@ use App\Application\Update;
 use App\Infrastructure\Demo\Simulator;
 use App\Jobs\UpdateApplication;
 use App\Models\AuditLog;
+use App\Models\Notification;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -220,4 +221,21 @@ it('garde l’annonce quand GitHub est muet une fois', function () {
     expect(Update::check($ws)['error'])->not->toBeNull()->and(Update::available())->toBe('99.0.0');
     Update::check($ws);
     expect(Update::available())->toBeNull();
+});
+
+it('annonce une nouvelle version une seule fois, aux propriétaires', function () {
+    hosted();
+    $seen = Update::current();
+    Http::fake(['api.github.com/*' => function () use (&$seen) {
+        return Http::response(json_encode(['version' => $seen]));
+    }]);
+    $viewer = member($this->user->workspace(), null, 'viewer');
+    $this->artisan('update:check');
+    expect(Notification::where('kind', 'update')->count())->toBe(0);
+    $seen = '99.0.0';
+    $this->artisan('update:check');
+    $this->artisan('update:check');
+    $n = Notification::where('kind', 'update')->sole();
+    expect($n->user_id)->toBe($this->user->id)->not->toBe($viewer->id)->and($n->title)->toBe('DomainPilot 99.0.0 est disponible')->and($n->body)->toContain(Update::current());
+    as_user($this->user)->get(route('notifications.open', $n))->assertRedirect('/parametres/mise-a-jour');
 });

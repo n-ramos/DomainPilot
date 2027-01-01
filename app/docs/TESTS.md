@@ -4,11 +4,11 @@ Exécutés le 02/01/2027 sur macOS (Apple Silicon, OrbStack). Ces tests n'appell
 
 ## Résultats
 
-Version 1.10.0. La CI GitHub Actions (`.github/workflows/ci.yml`) rejoue ces contrôles à chaque PR et sur `main`, sauf `composer audit` et `npm audit`, lancés le 02/01/2027 :
+Version 1.11.0. La CI GitHub Actions (`.github/workflows/ci.yml`) rejoue ces contrôles à chaque PR et sur `main`, sauf `composer audit` et `npm audit`, lancés le 02/01/2027 :
 
 | Contrôle                                              | Résultat                                                |
 | ----------------------------------------------------- | ------------------------------------------------------- |
-| Pest                                                  | 789 tests, 4 490 assertions, réussis                    |
+| Pest                                                  | 790 tests, 4 497 assertions, réussis                    |
 | PHPStan et Pint                                       | 0 erreur                                                |
 | vue-tsc, format et règles de l'interface, compilation | réussis                                                 |
 | Service de rendu (Node, avec Chromium)                | 4 sur 4                                                 |

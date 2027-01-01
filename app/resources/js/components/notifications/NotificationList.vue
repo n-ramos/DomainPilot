@@ -4,6 +4,7 @@ import {
     BellRing,
     CircleAlert,
     CircleCheck,
+    CircleFadingArrowUp,
     CircleX,
     Eye,
     Globe,
@@ -27,6 +28,7 @@ const LOOKS: Record<NotificationRow['kind'], [LucideIcon, Tone]> = {
     failed: [CircleX, 'danger'],
     done: [ListChecks, 'ok'],
     sync: [Globe, 'info'],
+    update: [CircleFadingArrowUp, 'info'],
     test: [BellRing, 'off'],
 };
 const TINTS: Record<Tone, string> = {

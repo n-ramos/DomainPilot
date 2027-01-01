@@ -39,6 +39,11 @@ const KINDS: [Kind, string, string][] = [
         'Domaines ajoutés',
         'La synchronisation a relié de nouveaux domaines.',
     ],
+    [
+        'update',
+        'Mises à jour',
+        'Une nouvelle version de DomainPilot est disponible.',
+    ],
 ];
 const WAYS = [
     ['push', 'Appareils'],
