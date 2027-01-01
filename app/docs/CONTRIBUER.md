@@ -19,7 +19,7 @@ En proposant une PR, tu acceptes que ta contribution soit publiée sous licence 
 
 - Deux suites lancées en même temps ont besoin de deux bases : `createdb` puis `DB_DATABASE=domainpilot_test_moi` devant la commande.
 - Sans `CHROMIUM_PATH`, la seule vraie capture est ignorée alors que la suite paraît verte.
-- La CI rejoue ces contrôles à chaque PR, sauf si seule la documentation change, et refuse une couverture PHP sous 98 %. En cas d'échec d'un parcours navigateur, captures et traces sont jointes au passage pendant 7 jours.
+- La CI rejoue ces contrôles à chaque PR et refuse une couverture PHP sous 98 %. Ils sont obligatoires pour fusionner dans `main`. En cas d'échec d'un parcours navigateur, captures et traces sont jointes au passage pendant 7 jours.
 
 ## Où mettre quoi
 

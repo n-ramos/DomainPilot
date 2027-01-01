@@ -2,7 +2,7 @@
 
 DomainPilot garde des jetons capables de modifier des DNS et d'acheter des domaines. **N'ouvre pas de ticket public pour une faille.**
 
-Écris à contact@nicolas-r.fr avec :
+Utilise le [signalement privé de GitHub](https://github.com/n-ramos/DomainPilot/security/advisories/new), ou écris à contact@nicolas-r.fr, avec :
 
 - la version, affichée en bas du menu ;
 - les étapes pour reproduire, sur les données de démonstration si possible ;
