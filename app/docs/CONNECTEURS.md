@@ -6,7 +6,7 @@ Chaque service est facultatif. Les connexions s'ajoutent dans **Connexions**. Le
 
 Pour ajouter un fournisseur : [CONTRIBUER.md](CONTRIBUER.md).
 
-Limite commune : les requêtes suivent les documentations officielles consultées le 31/12/2026 et sont testées avec des réponses simulées. **Aucun compte réel n'a été appelé.** Commence par une connexion en lecture et un domaine sans enjeu.
+Limite commune : les requêtes suivent les documentations officielles consultées le 31/12/2026 et sont testées avec des réponses simulées. Cloudflare, Infomaniak, Gandi et Dokploy ont aussi été essayés par l'auteur avec un vrai compte, sans relevé fonction par fonction ; **les autres n'ont pas d'essai réel consigné**. Commence par une connexion en lecture et un domaine sans enjeu.
 
 ## Dokploy
 

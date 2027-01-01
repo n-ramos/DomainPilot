@@ -1,6 +1,6 @@
 # Tests exécutés
 
-Exécutés le 02/01/2027 sur macOS (Apple Silicon, OrbStack). Aucun fournisseur réel n'a été appelé : les réponses sont simulées et les domaines sont en `.test`. Seule exception réseau, `https://example.com` a servi à éprouver le service de capture.
+Exécutés le 02/01/2027 sur macOS (Apple Silicon, OrbStack). Ces tests n'appellent aucun fournisseur réel : les réponses sont simulées et les domaines sont en `.test`. Seule exception réseau, `https://example.com` a servi à éprouver le service de capture.
 
 ## Résultats
 
@@ -77,7 +77,7 @@ Le correctif de session ci-dessous est postérieur à cet essai. Il est couvert 
 - Mise à jour depuis l'application sur un vrai Dokploy : sauvegarde et redéploiement simulés.
 - Deux processus réels sur le même domaine : les verrous sont testés dans un seul.
 - Vraie cérémonie de clé d'accès : la clé est posée en base par le test.
-- Appels à Gandi, Infomaniak, Scaleway, Hostinger, Cloudflare, Dokploy, Coolify, Resend, Google et un stockage S3 avec de vrais comptes, et achat réel.
+- Achat réel, et appels à Scaleway, Hostinger, Coolify, Resend, Google et un stockage S3 avec de vrais comptes. Cloudflare, Infomaniak, Gandi et Dokploy ont été essayés à la main par l'auteur, hors de cette série.
 - Chromium sous Ubuntu avec la restriction AppArmor active : la CI la lève.
 - Safari, Firefox, lecteur d'écran et appareils physiques.
 - Test de charge du serveur de production : seule une [mesure locale](BENCHMARK.md) existe.

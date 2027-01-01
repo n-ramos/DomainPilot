@@ -30,15 +30,16 @@ Données de démonstration. [Toutes les captures](app/docs/TESTS.md#captures)
 
 | Fournisseur | Rôle | Essai réel |
 | --- | --- | --- |
-| Gandi, Infomaniak, Scaleway, Hostinger | registrar et DNS | simulé |
-| Cloudflare | DNS et protection | simulé |
-| Dokploy | applications et routes | simulé |
+| Gandi, Infomaniak | registrar et DNS | essayé, sans achat attesté |
+| Scaleway, Hostinger | registrar et DNS | simulé |
+| Cloudflare | DNS et protection | essayé |
+| Dokploy | applications et routes | essayé |
 | Coolify | applications et routes | simulé |
 | Stockage S3 | buckets et fichiers | simulé |
 | Resend | envoi de mails | simulé |
 | Google | Search Console | simulé |
 
-« Simulé » : développé d'après la documentation officielle et testé face à un double, sans essai consigné avec un vrai compte. Commence par une connexion en lecture.
+« Essayé » : utilisé par l'auteur avec son propre compte, sans que chaque fonction ait été vérifiée une par une. « Simulé » : développé d'après la documentation officielle et testé face à un double, sans essai consigné avec un vrai compte. Commence par une connexion en lecture.
 
 Droits nécessaires et limites de chacun : [CONNECTEURS.md](app/docs/CONNECTEURS.md). Pour en ajouter un par PR : [CONTRIBUER.md](app/docs/CONTRIBUER.md).
 

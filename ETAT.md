@@ -53,7 +53,7 @@ Une instance tourne sur Dokploy 0.32 depuis le 31/12/2026, avec Let's Encrypt et
 - Scaleway ne signale pas les noms premium et n'accepte pas de prix maximum : le prix est relu juste avant l'achat.
 - Coolify n'applique une route qu'au déploiement suivant.
 - Stockage S3 : une adresse privée ou un port autre que 443 est refusé.
-- Aucun connecteur n'a été éprouvé avec un vrai compte. Les formats viennent des documentations officielles.
+- Cloudflare, Infomaniak, Gandi et Dokploy ont été essayés par l'auteur avec un vrai compte, sans relevé fonction par fonction ni achat attesté. Les autres connecteurs n'ont pas d'essai réel consigné : leurs formats viennent des documentations officielles.
 - Infomaniak ne communique pas le prix de renouvellement et n'accepte pas de DS externe par API.
 - Le renouvellement payant se fait chez le registrar. Certaines extensions demandent des données que l'assistant ne collecte pas.
 - La surveillance native ne voit pas la panne de son propre serveur.
