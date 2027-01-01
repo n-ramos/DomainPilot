@@ -1,0 +1,70 @@
+name: Images
+
+# Construit les images et démarre la pile de production. Sur main, publie si la version de package.json n'a pas encore sa release.
+on: workflow_call
+
+defaults:
+    run:
+        working-directory: app
+
+jobs:
+    image:
+        name: Construction et démarrage
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        env:
+            DOMAINPILOT_REGISTRY: ghcr.io/${{ github.repository_owner }}/
+        steps:
+            - uses: actions/checkout@v7
+              with: { persist-credentials: false }
+            - name: Lire la version
+              env: { GH_TOKEN: '${{ github.token }}' }
+              run: |
+                  VERSION="$(node -p "require('./package.json').version")"
+                  echo "DOMAINPILOT_VERSION=$VERSION" >> "$GITHUB_ENV"
+                  if [ "$GITHUB_REF" = refs/heads/main ] && ! gh release view "v$VERSION" >/dev/null 2>&1; then echo "PUBLIER=1" >> "$GITHUB_ENV"; fi
+            - name: Préparer l'archive d'installation
+              run: tar -czf "$RUNNER_TEMP/domainpilot-compose.tar.gz" --transform 's,^,domainpilot/,' compose.production.yaml compose.local.yaml bin renderer/seccomp.json .env.example LICENSE
+            - name: Construire
+              run: |
+                  bin/installer.sh http://localhost:8099 .env
+                  docker compose build web renderer
+                  rm .env
+            - name: Démarrer la pile depuis l'archive
+              run: |
+                  tar -xzf "$RUNNER_TEMP/domainpilot-compose.tar.gz" -C "$RUNNER_TEMP"
+                  cd "$RUNNER_TEMP/domainpilot"
+                  bin/installer.sh http://localhost:8099 .env
+                  docker compose up -d --no-build --wait --wait-timeout 180 || { docker compose ps -a; docker compose logs --tail 40; exit 1; }
+                  curl -fsS -o /dev/null http://127.0.0.1:8099/up
+                  bin/sauvegarde.sh verifier "$(bin/sauvegarde.sh creer)"
+            - name: Restaurer, puis survivre à une restauration ratée
+              run: |
+                  cd "$RUNNER_TEMP/domainpilot"
+                  export CONFIRMER=domainpilot
+                  sql() { docker compose exec -T postgres psql -U domainpilot -d domainpilot -Atc "$1"; }
+                  controle() {
+                      [ "$(sql 'select v from temoin')" = avant ]
+                      [ "$(docker compose ps --status running --services | grep -cxE 'web|worker|scheduler|postgres')" = 4 ]
+                  }
+                  sql "create table temoin as select 'avant' as v"
+                  ARCHIVE="$(bin/sauvegarde.sh creer)"
+                  sql "update temoin set v = 'apres'"
+                  bin/sauvegarde.sh restaurer "$ARCHIVE"
+                  controle
+                  mkdir rate && tar -xf "$ARCHIVE" -C rate
+                  echo illisible > rate/base.dump
+                  (cd rate && sha256sum base.dump fichiers.tar > empreintes && tar -cf ../rate.tar base.dump fichiers.tar empreintes)
+                  if bin/sauvegarde.sh restaurer rate.tar; then echo 'Cette restauration devait échouer.'; exit 1; fi
+                  controle
+            - name: Publier les images et la release
+              if: env.PUBLIER == '1'
+              env: { GH_TOKEN: '${{ github.token }}' }
+              run: |
+                  echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+                  for nom in domainpilot-app domainpilot-renderer; do
+                      docker push "$DOMAINPILOT_REGISTRY$nom:$DOMAINPILOT_VERSION"
+                      docker tag "$DOMAINPILOT_REGISTRY$nom:$DOMAINPILOT_VERSION" "$DOMAINPILOT_REGISTRY$nom:latest"
+                      docker push "$DOMAINPILOT_REGISTRY$nom:latest"
+                  done
+                  gh release create "v$DOMAINPILOT_VERSION" "$RUNNER_TEMP/domainpilot-compose.tar.gz" --target "$GITHUB_SHA" --title "DomainPilot $DOMAINPILOT_VERSION" --generate-notes

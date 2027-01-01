@@ -1,0 +1,55 @@
+# Développement : base et Redis ; l'application tourne via `composer dev`.
+# Captures réelles, facultatives : docker compose --profile apercus up -d (RENDERER_TOKEN lu dans .env).
+name: domainpilot
+services:
+    postgres:
+        image: postgres:18-alpine
+        environment:
+            {
+                POSTGRES_DB: domainpilot,
+                POSTGRES_USER: domainpilot,
+                POSTGRES_PASSWORD: domainpilot,
+            }
+        ports: ['127.0.0.1:54350:5432']
+        volumes: [pg:/var/lib/postgresql]
+        healthcheck:
+            {
+                test: ['CMD-SHELL', 'pg_isready -U domainpilot'],
+                interval: 3s,
+                retries: 20,
+            }
+    redis:
+        image: redis:8-alpine
+        command: redis-server --appendonly yes --maxmemory-policy noeviction
+        ports: ['127.0.0.1:63790:6379']
+        volumes: [redis:/data]
+        healthcheck:
+            { test: ['CMD', 'redis-cli', 'ping'], interval: 3s, retries: 20 }
+    # Ici, le port publié impose un réseau ordinaire : l'isolation complète est dans compose.production.yaml.
+    renderer:
+        profiles: [apercus]
+        image: domainpilot-renderer:dev
+        build: { context: ./renderer }
+        init: true
+        read_only: true
+        cap_drop: [ALL]
+        security_opt:
+            ['no-new-privileges:true', 'seccomp=./renderer/seccomp.json']
+        tmpfs: ['/tmp:size=256m']
+        shm_size: 256m
+        mem_limit: 1g
+        environment:
+            RENDERER_TOKEN: ${RENDERER_TOKEN:-}
+            EGRESS_URL: http://egress:3128
+            HOME: /tmp
+        ports: ['127.0.0.1:3300:3300']
+        depends_on: [egress]
+    egress:
+        profiles: [apercus]
+        image: domainpilot-renderer:dev
+        command: ['node', 'egress.mjs']
+        read_only: true
+        cap_drop: [ALL]
+        security_opt: ['no-new-privileges:true']
+        mem_limit: 128m
+volumes: { pg: {}, redis: {} }

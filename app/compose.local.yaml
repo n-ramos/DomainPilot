@@ -1,0 +1,4 @@
+# Sans Traefik : « web » répond sur ce poste seulement, pour un essai ou derrière ton propre proxy HTTPS.
+services:
+    web:
+        ports: ['127.0.0.1:${DOMAINPILOT_PORT:-8099}:8080']

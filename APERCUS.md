@@ -1,0 +1,14 @@
+# Aperçus en cache et comparaison
+
+Le tableau de bord ne lance jamais de navigateur, iframe ou requête sur les sites des clients. Il lit des miniatures locales et la date de capture. À froid, placeholder puis tâche asynchrone unique. Au retour, afficher la dernière réussite même périmée. Vue grille, tableau, survol et focus, fiche Aperçu, mobile et bureau, plein écran et comparateur avant/après avec curseur. Bouton actualiser avec délai anti-double clic. Désactivation par projet ou hôte.
+
+## Génération
+
+- Worker Playwright Chromium dédié, 1 capture simultanée par défaut, 2 maximum configurable. Capturer uniquement les hôtes web publics validés et autorisés. Desktop 1440 × 900 et mobile 390 × 844 avec émulation tactile, DPR 1. Vue complète optionnelle avec plafond de hauteur et de pixels. Capturer en PNG puis convertir en WebP et générer des vignettes adaptées. Horodatage UTC affiché Europe/Paris.
+- Sur création après disponibilité HTTPS, toutes les 24 h par défaut avec étalement, à la demande et après déploiement réussi vérifié. Authentifier et dédoublonner les webhooks. Attendre la stabilisation avec délai borné. Contexte vierge par cible, langue et fuseau fixes, polices chargées, animations réduites. Éviter les attentes infinies sur les sites temps réel.
+- Conserver cinq réussites par hôte, chemin et format. Écriture atomique, hash, version de configuration et temps de rendu. Limites de stockage par projet. Servir via contrôleur autorisé, cache privé et ETag. Purge explicite des fichiers et miniatures. En cas de timeout, 5xx, certificat invalide, challenge ou page vide, marquer la tentative échouée sans remplacer la capture valide. Afficher raison, âge et relance. Ne jamais contourner un challenge.
+- Comparer à viewport identique via Pixelmatch. Masquer les sélecteurs dynamiques configurables, enregistrer pourcentage et image de différence. Seuil initial ajustable de 10 %, confirmer sur deuxième capture avant notification. Distinguer changement attendu, anomalie et indisponibilité. Permettre d’approuver une nouvelle référence. Ne pas affirmer qu’un changement esthétique prouve une panne.
+
+## Isolation obligatoire
+
+Rendu non privilégié avec sandbox Chromium, système de fichiers en lecture seule hors temporaire, limites CPU, RAM, temps et octets. Aucun secret applicatif, réseau de gestion, cookie utilisateur ou accès aux services internes. Sortie réseau forcée via politique filtrante sans accès direct. Valider chaque destination réelle, résolutions A/AAAA, redirections et sous-ressources. Refuser les adresses privées, locales, réservées, métadonnées cloud, ports non autorisés, protocoles autres que HTTP(S) et rebinding DNS. Appliquer les mêmes protections aux sondes publiques. Ne pas permettre la saisie libre d’une URL arbitraire. Ne jamais enregistrer un espace connecté. Garder les captures privées et minimiser les journaux.

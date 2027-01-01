@@ -1,0 +1,12 @@
+{
+    "The provided two factor authentication code was invalid.": "Ce code n’est pas valide. Vérifie l’heure de ton téléphone, puis saisis le code affiché.",
+    "The provided two factor recovery code was invalid.": "Ce code de secours n’est pas valide ou a déjà servi.",
+    "The provided password was incorrect.": "Le mot de passe est incorrect.",
+    "Unable to register passkey. Please try again.": "La clé d’accès n’a pas pu être enregistrée. Réessaie.",
+    "Passkey registration session expired. Please try again.": "La demande a expiré. Réessaie.",
+    "Passkey verification session expired. Please try again.": "La demande a expiré. Réessaie.",
+    "Unable to verify passkey. Please try again.": "La clé d’accès n’a pas pu être vérifiée. Réessaie.",
+    "Unable to sign in with this account.": "Connexion impossible avec ce compte.",
+    "Passkey not recognized. It may have been removed from your account.": "Clé d’accès non reconnue. Elle a peut-être été retirée de ton compte.",
+    "Invalid credential format.": "Le format de la clé d’accès n’est pas valide."
+}

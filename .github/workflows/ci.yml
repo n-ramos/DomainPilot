@@ -1,0 +1,110 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+        paths-ignore: ['**.md']
+    pull_request:
+        paths-ignore: ['**.md']
+
+permissions:
+    contents: read
+
+# Un nouveau commit annule le passage précédent de la même branche.
+concurrency:
+    group: ci-${{ github.ref }}
+    # Jamais sur main : une publication ne s'interrompt pas au milieu.
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+    run:
+        working-directory: app
+
+jobs:
+    tests:
+        name: Qualité et tests
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        services: &services
+            # Mêmes versions et mêmes ports que compose.yaml : aucun réglage propre à la CI.
+            postgres:
+                image: postgres:18-alpine
+                env: { POSTGRES_DB: domainpilot_test, POSTGRES_USER: domainpilot, POSTGRES_PASSWORD: domainpilot }
+                ports: ['54350:5432']
+                options: --health-cmd "pg_isready -U domainpilot" --health-interval 3s --health-retries 20
+            redis:
+                image: redis:8-alpine
+                ports: ['63790:6379']
+                options: --health-cmd "redis-cli ping" --health-interval 3s --health-retries 20
+        steps:
+            - uses: actions/checkout@v7
+              with: { persist-credentials: false }
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+              with: { php-version: '8.5', extensions: 'pdo_pgsql, redis, intl, pcntl, bcmath', coverage: pcov }
+            - uses: actions/setup-node@v7
+              with: { node-version: 24, cache: npm, cache-dependency-path: app/package-lock.json }
+            - uses: actions/cache@v6
+              with: { path: ~/.cache/composer, key: "composer-${{ hashFiles('app/composer.lock') }}", restore-keys: composer- }
+            - run: cp .env.example .env
+            - run: composer install --no-interaction --prefer-dist --no-progress
+            - run: php artisan key:generate
+            - run: npm ci --no-audit --no-fund
+            - name: Construction (génère aussi les routes typées)
+              run: npm run build
+            - name: Style PHP
+              run: vendor/bin/pint --test
+            - name: Analyse statique PHP
+              run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+            - name: Style et règles du front
+              run: npx vp check
+            - name: Types du front
+              run: npm run types:check
+            - name: Tests et couverture (98 % au moins)
+              run: vendor/bin/pest --parallel --coverage --min=98
+
+    e2e:
+        name: Navigateur
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        services: *services
+        steps:
+            - uses: actions/checkout@v7
+              with: { persist-credentials: false }
+            - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # v2
+              with: { php-version: '8.5', extensions: 'pdo_pgsql, redis, intl, pcntl, bcmath', coverage: none }
+            - uses: actions/setup-node@v7
+              with: { node-version: 24, cache: npm, cache-dependency-path: app/**/package-lock.json }
+            - uses: actions/cache@v6
+              with: { path: ~/.cache/composer, key: "composer-${{ hashFiles('app/composer.lock') }}", restore-keys: composer- }
+            - run: cp .env.example .env
+            - run: composer install --no-interaction --prefer-dist --no-progress
+            - run: php artisan key:generate
+            - run: npm ci --no-audit --no-fund
+            - run: npm run build
+            - run: npx playwright install --with-deps chromium
+            - name: Parcours Playwright
+              run: npx playwright test
+            - name: Service de capture, avec un vrai Chromium
+              run: |
+                  # Ubuntu bloque le bac à sable de Chromium. On l'autorise ici plutôt que de le désactiver dans le code.
+                  sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+                  export CHROMIUM_PATH="$(node -p "require('@playwright/test').chromium.executablePath()")"
+                  cd renderer && npm ci --no-audit --no-fund && npm test
+            - uses: actions/upload-artifact@v7
+              if: failure()
+              with: { name: playwright, path: app/test-results, retention-days: 7 }
+
+    # Deux appels du même fichier : seul celui de main reçoit un jeton capable de publier.
+    image:
+        name: Images
+        needs: [tests, e2e]
+        if: github.ref != 'refs/heads/main'
+        uses: ./.github/workflows/image.yml
+        permissions: { contents: read }
+
+    publication:
+        name: Publication
+        needs: [tests, e2e]
+        if: github.ref == 'refs/heads/main'
+        uses: ./.github/workflows/image.yml
+        permissions: { contents: write, packages: write }

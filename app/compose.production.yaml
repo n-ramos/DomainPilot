@@ -1,0 +1,238 @@
+# Production et Dokploy. Aucun port publié : Traefik, déjà en place, joint « web » sur le port 8080.
+# Avec les images publiées plutôt qu'une construction : DOMAINPILOT_REGISTRY=ghcr.io/n-ramos/ (docs/INSTALLATION.md).
+# Essai local : docker compose -f compose.production.yaml -f compose.local.yaml up -d --build
+x-app: &app
+    image: ${DOMAINPILOT_REGISTRY:-}domainpilot-app:${DOMAINPILOT_VERSION:-latest}
+    build: { context: . }
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    tmpfs:
+        # Tailles bornées : un débordement échoue au lieu d'épuiser la mémoire du conteneur.
+        - /tmp:size=64m
+        - /app/bootstrap/cache:uid=33,gid=33,mode=0750,size=16m
+        - /app/storage/framework:uid=33,gid=33,mode=0750,size=64m
+    volumes: ['stockage:/app/storage/app/private']
+    networks: [interne, sortie]
+    logging:
+        &logs { driver: json-file, options: { max-size: 10m, max-file: '3' } }
+    environment: &env
+        APP_NAME: DomainPilot
+        APP_ENV: production
+        APP_DEBUG: 'false'
+        APP_LOCALE: fr
+        APP_KEY: ${APP_KEY:?Générer avec bin/installer.sh}
+        APP_PREVIOUS_KEYS: ${APP_PREVIOUS_KEYS:-}
+        APP_URL: ${APP_URL:?Adresse publique, par exemple https://domaines.exemple.fr}
+        DOMAINPILOT_TIMEZONE: ${DOMAINPILOT_TIMEZONE:-Europe/Paris}
+        TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+        LOG_CHANNEL: stderr
+        LOG_LEVEL: ${LOG_LEVEL:-info}
+        DB_CONNECTION: pgsql
+        DB_HOST: postgres
+        DB_PORT: '5432'
+        DB_DATABASE: domainpilot
+        DB_USERNAME: domainpilot
+        DB_PASSWORD: ${DB_PASSWORD:?Générer avec bin/installer.sh}
+        REDIS_CLIENT: phpredis
+        REDIS_HOST: redis
+        REDIS_PORT: '6379'
+        REDIS_PASSWORD: ${REDIS_PASSWORD:?Générer avec bin/installer.sh}
+        CACHE_STORE: redis
+        QUEUE_CONNECTION: redis
+        SESSION_DRIVER: database
+        SESSION_ENCRYPT: 'true'
+        SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
+        DOMAINPILOT_PURCHASES_ENABLED: ${DOMAINPILOT_PURCHASES_ENABLED:-false}
+        DOMAINPILOT_UPDATE_TOKEN: ${DOMAINPILOT_UPDATE_TOKEN:-}
+        DOMAINPILOT_REPOSITORY: ${DOMAINPILOT_REPOSITORY:-n-ramos/DomainPilot}
+        RENDERER_URL: http://renderer:3300
+        RENDERER_TOKEN: ${RENDERER_TOKEN:?Générer avec bin/installer.sh}
+        PREVIEW_CONCURRENCY: ${PREVIEW_CONCURRENCY:-1}
+        PREVIEW_DIFF_THRESHOLD: ${PREVIEW_DIFF_THRESHOLD:-10}
+        PREVIEW_MAX_MB_PER_PROJECT: ${PREVIEW_MAX_MB_PER_PROJECT:-200}
+        CHECK_RETENTION_DAYS: ${CHECK_RETENTION_DAYS:-90}
+        RESEND_ADMIN_API_KEY: ${RESEND_ADMIN_API_KEY:-}
+        RESEND_WEBHOOK_SECRET: ${RESEND_WEBHOOK_SECRET:-}
+        RESEND_LIMIT_DOMAINS: ${RESEND_LIMIT_DOMAINS:-}
+        RESEND_LIMIT_DAILY: ${RESEND_LIMIT_DAILY:-}
+        RESEND_LIMIT_MONTHLY: ${RESEND_LIMIT_MONTHLY:-}
+        GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+        GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+
+x-chromium: &chromium
+    image: ${DOMAINPILOT_REGISTRY:-}domainpilot-renderer:${DOMAINPILOT_VERSION:-latest}
+    build: { context: ./renderer }
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    logging: *logs
+
+services:
+    # Met la base à niveau puis s'arrête. Les autres services attendent sa réussite.
+    migrate:
+        <<: *app
+        restart: 'no'
+        command: ['php', 'artisan', 'migrate', '--force', '--no-interaction']
+        depends_on:
+            postgres: { condition: service_healthy }
+            redis: { condition: service_healthy }
+
+    web:
+        <<: *app
+        depends_on: &ready
+            migrate: { condition: service_completed_successfully }
+            redis: { condition: service_healthy }
+        mem_limit: 512m
+        healthcheck:
+            test:
+                [
+                    'CMD',
+                    'curl',
+                    '-fsS',
+                    '-o',
+                    '/dev/null',
+                    'http://127.0.0.1:8080/up',
+                ]
+            interval: 15s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
+
+    worker:
+        <<: *app
+        command: ['php', 'artisan', 'horizon']
+        depends_on: *ready
+        networks: [interne, sortie, rendu]
+        mem_limit: 1g
+        # Une étape en cours se termine avant l'arrêt ; sinon elle est reprise et réconciliée.
+        stop_grace_period: 90s
+        healthcheck:
+            test: ['CMD', 'php', 'artisan', 'horizon:status']
+            interval: 30s
+            timeout: 10s
+            retries: 4
+            start_period: 30s
+
+    # Un seul exemplaire. Les tâches portent aussi un verrou Redis (onOneServer).
+    scheduler:
+        <<: *app
+        command: ['php', 'artisan', 'schedule:work']
+        depends_on: *ready
+        mem_limit: 256m
+        healthcheck:
+            test:
+                ['CMD-SHELL', 'test -n "$$(find /tmp/planificateur -mmin -3)"']
+            interval: 30s
+            timeout: 5s
+            retries: 3
+            start_period: 90s
+
+    postgres:
+        image: postgres:18-alpine
+        restart: unless-stopped
+        environment:
+            {
+                POSTGRES_DB: domainpilot,
+                POSTGRES_USER: domainpilot,
+                POSTGRES_PASSWORD: '${DB_PASSWORD}',
+            }
+        volumes: ['postgres:/var/lib/postgresql']
+        networks: [interne]
+        security_opt: ['no-new-privileges:true']
+        logging: *logs
+        healthcheck:
+            {
+                test: ['CMD-SHELL', 'pg_isready -U domainpilot'],
+                interval: 5s,
+                timeout: 5s,
+                retries: 20,
+            }
+
+    redis:
+        image: redis:8-alpine
+        restart: unless-stopped
+        command:
+            [
+                'sh',
+                '-c',
+                'exec redis-server --appendonly yes --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"',
+            ]
+        environment: { REDISCLI_AUTH: '${REDIS_PASSWORD}' }
+        volumes: ['redis:/data']
+        networks: [interne]
+        security_opt: ['no-new-privileges:true']
+        logging: *logs
+        healthcheck:
+            {
+                test: ['CMD', 'redis-cli', 'ping'],
+                interval: 5s,
+                timeout: 5s,
+                retries: 20,
+            }
+
+    # Chromium sans secret, sans base et sans accès direct à Internet : tout passe par « egress ».
+    renderer:
+        <<: *chromium
+        environment:
+            RENDERER_TOKEN: ${RENDERER_TOKEN}
+            EGRESS_URL: http://egress:3128
+            CONCURRENCY: ${PREVIEW_CONCURRENCY:-1}
+            HOME: /tmp
+        security_opt:
+            ['no-new-privileges:true', 'seccomp=./renderer/seccomp.json']
+        tmpfs: ['/tmp:size=256m']
+        shm_size: 256m
+        mem_limit: 1g
+        cpus: 1.5
+        pids_limit: 300
+        networks: [rendu]
+        depends_on: { egress: { condition: service_healthy } }
+        healthcheck: &sonde
+            test:
+                [
+                    'CMD',
+                    'node',
+                    '-e',
+                    "fetch('http://127.0.0.1:3300/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+                ]
+            interval: 15s
+            timeout: 5s
+            retries: 5
+
+    # Proxy de sortie : refuse les adresses privées, locales et de métadonnées, y compris après redirection.
+    egress:
+        <<: *chromium
+        command: ['node', 'egress.mjs']
+        security_opt: ['no-new-privileges:true']
+        mem_limit: 128m
+        pids_limit: 100
+        networks: [rendu, sortie]
+        healthcheck:
+            <<: *sonde
+            test:
+                [
+                    'CMD',
+                    'node',
+                    '-e',
+                    "fetch('http://127.0.0.1:3128/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+                ]
+
+networks:
+    # Plages fixes : Docker n'en a plus à attribuer sur un hôte chargé. À changer si elles sont déjà prises.
+    # Base et cache : aucun accès vers l'extérieur.
+    interne:
+        internal: true
+        ipam: { config: [{ subnet: 10.213.150.0/28 }] }
+    rendu:
+        internal: true
+        ipam: { config: [{ subnet: 10.213.150.16/28 }] }
+    sortie:
+        ipam: { config: [{ subnet: 10.213.150.32/28 }] }
+    # Dokploy y rattache « web » en ajoutant le domaine.
+    default:
+        ipam: { config: [{ subnet: 10.213.150.48/28 }] }
+
+volumes: { postgres: {}, redis: {}, stockage: {} }

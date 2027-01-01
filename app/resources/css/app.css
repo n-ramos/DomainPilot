@@ -1,0 +1,180 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Zone tactile de 44 px autour d'un lien court, sans changer son aspect. */
+@utility tap {
+    position: relative;
+
+    @media (pointer: coarse) {
+        &::after {
+            content: '';
+            position: absolute;
+            inset: -12px -8px;
+        }
+    }
+}
+
+/* Les valeurs et leur raison sont dans DESIGN.md. */
+@theme inline {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --radius-xl: 13px;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--foreground);
+    --color-popover: var(--card);
+    --color-popover-foreground: var(--foreground);
+    --color-primary: var(--primary);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--soft);
+    --color-secondary-foreground: var(--foreground);
+    --color-muted: var(--soft);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--hover);
+    --color-accent-foreground: var(--foreground);
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--danger);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-brand: var(--brand);
+    --color-mint: var(--mint);
+    --color-warn: var(--warn);
+    --color-warn-soft: var(--warn-soft);
+    --color-danger: var(--danger);
+    --color-danger-soft: var(--danger-soft);
+    --color-info: var(--info);
+    --color-info-soft: var(--info-soft);
+    --color-up: var(--up);
+    --color-degraded: var(--degraded);
+    --color-down: var(--down);
+
+    --color-sidebar: var(--soft);
+    --color-sidebar-foreground: var(--muted-foreground);
+    --color-sidebar-primary: var(--primary);
+    --color-sidebar-primary-foreground: var(--primary-foreground);
+    --color-sidebar-accent: var(--mint);
+    --color-sidebar-accent-foreground: var(--brand);
+    --color-sidebar-border: var(--border);
+    --color-sidebar-ring: var(--ring);
+}
+
+:root {
+    color-scheme: light;
+    --background: #fbfcfc;
+    --card: #ffffff;
+    --foreground: #191d21;
+    --muted-foreground: #5f6871;
+    --border: #e4e6e9;
+    --input: #8b949d;
+    --soft: #f5f7f8;
+    --hover: #edf0f2;
+    --primary: #08775e;
+    --primary-hover: #09644f;
+    --primary-foreground: #ffffff;
+    --brand: #08765e;
+    --mint: #e7f6ef;
+    --ring: #12936f;
+    --warn: #8f5206;
+    --warn-soft: #fff2d9;
+    --danger: #b3261e;
+    --danger-soft: #fdeceb;
+    --destructive: #b3261e;
+    --info: #225a80;
+    --info-soft: #e8f1f7;
+    --up: #219f7b;
+    --degraded: #bf7a10;
+    --down: #d6453b;
+}
+
+/* Les petits textes gagnent un pixel sur téléphone. */
+@media (width < 640px) {
+    :root {
+        --text-xs: 13px;
+    }
+}
+
+.dark {
+    color-scheme: dark;
+    --background: #141719;
+    --card: #181c1e;
+    --foreground: #edf3f4;
+    --muted-foreground: #abb4bd;
+    --border: #303639;
+    --input: #6d777f;
+    --soft: #1c2023;
+    --hover: #262c2f;
+    --primary: #08775e;
+    --primary-hover: #0a8a6d;
+    --primary-foreground: #ffffff;
+    --brand: #66deba;
+    --mint: #153831;
+    --ring: #35c398;
+    --warn: #f3c06a;
+    --warn-soft: #3a2d15;
+    --danger: #ff9c94;
+    --danger-soft: #3f2020;
+    --destructive: #b3362e;
+    --info: #9cc9e6;
+    --info-soft: #1b3140;
+    --up: #2bb88f;
+    --degraded: #e0a23c;
+    --down: #e5645a;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring;
+    }
+
+    body {
+        @apply bg-background text-sm text-foreground;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.02em;
+    }
+
+    button:not(:disabled),
+    [role='button']:not(:disabled),
+    select {
+        cursor: pointer;
+    }
+
+    summary {
+        cursor: pointer;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@utility panel {
+    @apply rounded-xl border bg-card shadow-[0_2px_3px_#00000004];
+}
+
+@utility control {
+    @apply h-9.5 w-full min-w-0 rounded-md border border-input bg-card px-3 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-danger sm:text-[13px] pointer-coarse:h-11;
+}

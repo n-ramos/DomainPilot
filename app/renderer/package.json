@@ -1,0 +1,7 @@
+{
+    "name": "domainpilot-renderer",
+    "private": true,
+    "type": "module",
+    "scripts": { "start": "node server.mjs", "egress": "node egress.mjs", "test": "node --test" },
+    "dependencies": { "playwright-core": "1.66.1", "pixelmatch": "^7.1.0", "sharp": "^0.35.6" }
+}
