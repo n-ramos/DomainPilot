@@ -4,8 +4,8 @@ on:
     push:
         branches: [main]
         paths-ignore: ['**.md']
+    # Aucun filtre : ces contrôles sont obligatoires sur main, un passage ignoré bloquerait la PR.
     pull_request:
-        paths-ignore: ['**.md']
 
 permissions:
     contents: read
